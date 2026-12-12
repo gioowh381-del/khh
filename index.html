@@ -1,0 +1,1124 @@
+<!DOCTYPE html>
+<html lang="th" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ภาพจาก NASA [พัฒนาเว็บไซต์โดย ภีม ]</title>
+    <!-- โหลด Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- โหลดฟอนต์ Inter และ Noto Sans Thai เพื่อการอ่านภาษาไทยและอังกฤษที่คมชัด -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans Thai"', 'Inter', 'sans-serif'],
+                        mono: ['ui-monospace', 'SFMono-Regular', 'Menlo', 'Monaco', 'Consolas', 'monospace']
+                    },
+                    colors: {
+                        space: {
+                            950: '#07090e',
+                            900: '#0d111a',
+                            800: '#161c2a',
+                            700: '#222b3f',
+                            accent: '#3b82f6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ปรับแต่ง Scrollbar ให้เข้ากับธีมมืดแบบมินิมอล */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #07090e;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #222b3f;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #334155;
+        }
+        /* ซ่อน Scrollbar ของแถบหมวดหมู่บนมือถือแต่ยังเลื่อนได้ */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* จัดการการตัดข้อความคำอธิบาย */
+        .line-clamp-2 {
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;  
+            overflow: hidden;
+        }
+    </style>
+</head>
+<body class="bg-space-950 text-slate-100 antialiased min-h-screen flex flex-col selection:bg-blue-500 selection:text-white">
+
+    <!-- ส่วนหัว (Header) และแถบค้นหา -->
+    <header class="bg-space-950 border-b border-slate-800/80">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                
+                <!-- โลโก้และชื่อเว็บ -->
+                <div class="flex items-center justify-between">
+                    <button id="logoResetBtn" class="flex items-center gap-3 text-left focus:outline-none group">
+                        <div>
+                            <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white flex flex-wrap items-center gap-2">
+                                ภาพจาก NASA
+                                <span class="text-xs font-medium px-2.5 py-0.5 rounded-full bg-slate-800 text-slate-300 border border-slate-700">[พัฒนาเว็บไซต์โดย ภีม ]</span>
+                            </h1>
+                        </div>
+                    </button>
+                </div>
+
+                <!-- ฟอร์มค้นหาและกรองปี -->
+                <form id="searchForm" class="flex flex-col sm:flex-row items-stretch sm:items-center gap-2.5 flex-1 max-w-3xl">
+                    <!-- ช่องค้นหาคีย์เวิร์ด -->
+                    <div class="relative flex-1">
+                        <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+                            </svg>
+                        </div>
+                        <input 
+                            type="text" 
+                            id="searchInput" 
+                            placeholder="ค้นหาภาพ (เช่น Nebula, Apollo 11, Webb, Mars)..." 
+                            class="w-full pl-10 pr-9 py-2.5 bg-space-900 border border-slate-700/80 rounded-xl text-sm text-white placeholder-slate-400 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500 transition-colors"
+                        >
+                        <button type="button" id="clearSearchBtn" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white" title="ล้างคำค้นหา">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+
+                    <!-- ตัวกรองช่วงปี (แสดงให้เลือกได้ทันทีทั้งบนมือถือและคอมพิวเตอร์) -->
+                    <div id="yearFilterContainer" class="flex items-center justify-between sm:justify-start gap-2 bg-space-900 border border-slate-700/80 rounded-xl px-3 py-2">
+                        <span class="text-xs text-slate-400 whitespace-nowrap flex items-center gap-1">
+                            <svg class="w-3.5 h-3.5 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
+                            </svg>
+                            ปี (ค.ศ.):
+                        </span>
+                        <div class="flex items-center gap-1.5">
+                            <select 
+                                id="yearStartInput" 
+                                aria-label="ปีเริ่มต้น"
+                                class="bg-space-800 text-xs sm:text-sm text-white rounded-lg px-2 py-1 border border-slate-700/80 focus:outline-none focus:border-blue-500 cursor-pointer"
+                            >
+                                <option value="">ตั้งแต่ปี</option>
+                            </select>
+                            <span class="text-slate-500">-</span>
+                            <select 
+                                id="yearEndInput" 
+                                aria-label="ปีสิ้นสุด"
+                                class="bg-space-800 text-xs sm:text-sm text-white rounded-lg px-2 py-1 border border-slate-700/80 focus:outline-none focus:border-blue-500 cursor-pointer"
+                            >
+                                <option value="">ถึงปี</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- ปุ่มค้นหา -->
+                    <button 
+                        type="submit" 
+                        class="px-5 py-2.5 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 text-white text-sm font-medium rounded-xl transition-colors whitespace-nowrap shadow-sm"
+                    >
+                        ค้นหา
+                    </button>
+                </form>
+            </div>
+
+            <!-- แถบหมวดหมู่ด่วน (Quick Categories) -->
+            <div class="mt-4 pt-3 border-t border-slate-800/60 flex items-center gap-2 overflow-x-auto no-scrollbar" id="categoryBar">
+                <!-- ปุ่มหมวดหมู่จะถูกสร้างด้วย JavaScript -->
+            </div>
+        </div>
+    </header>
+
+    <!-- เนื้อหาหลัก (Main Content) -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        
+        <!-- แถบสถานะผลลัพธ์ และปุ่มสลับโหมด Offline Fallback (ถ้าจำเป็น) -->
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-6">
+            <div class="flex items-center gap-2.5">
+                <h2 id="currentCategoryTitle" class="text-base sm:text-lg font-semibold text-white">ยอดฮิต & แนะนำจาก NASA</h2>
+                <span id="totalHitsBadge" class="text-xs px-2.5 py-0.5 rounded-full bg-space-800 text-slate-300 border border-slate-700/80">
+                    กำลังโหลด...
+                </span>
+            </div>
+            
+            <!-- แจ้งเตือนหากกำลังแสดงข้อมูลสำรอง (Fallback) -->
+            <div id="fallbackBanner" class="hidden flex items-center gap-2 text-xs text-amber-300 bg-amber-950/50 border border-amber-800/60 px-3 py-1.5 rounded-xl">
+                <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
+                </svg>
+                <span>โหมดออฟไลน์: กำลังแสดงชุดภาพสำรอง เนื่องจากไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ NASA ได้</span>
+                <button id="retryConnectionBtn" class="underline hover:text-white font-medium ml-1">ลองใหม่</button>
+            </div>
+        </div>
+
+        <!-- กริดแสดงรูปภาพ (Image Gallery Grid) -->
+        <div id="galleryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5">
+            <!-- การ์ดรูปภาพจะถูกแทรกที่นี่ -->
+        </div>
+
+        <!-- สถานะกำลังโหลด (Loading Skeletons) -->
+        <div id="loadingGrid" class="hidden grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-5 mt-5">
+            <!-- สร้างโครงร่างการ์ด 8 ใบ -->
+            <div class="bg-space-900 border border-slate-800 rounded-2xl overflow-hidden animate-pulse">
+                <div class="aspect-[4/3] bg-space-800"></div>
+                <div class="p-4 space-y-2.5">
+                    <div class="h-4 bg-space-800 rounded w-3/4"></div>
+                    <div class="h-3 bg-space-800 rounded w-1/2"></div>
+                </div>
+            </div>
+            <div class="bg-space-900 border border-slate-800 rounded-2xl overflow-hidden animate-pulse">
+                <div class="aspect-[4/3] bg-space-800"></div>
+                <div class="p-4 space-y-2.5">
+                    <div class="h-4 bg-space-800 rounded w-2/3"></div>
+                    <div class="h-3 bg-space-800 rounded w-1/3"></div>
+                </div>
+            </div>
+            <div class="bg-space-900 border border-slate-800 rounded-2xl overflow-hidden animate-pulse hidden sm:block">
+                <div class="aspect-[4/3] bg-space-800"></div>
+                <div class="p-4 space-y-2.5">
+                    <div class="h-4 bg-space-800 rounded w-5/6"></div>
+                    <div class="h-3 bg-space-800 rounded w-2/5"></div>
+                </div>
+            </div>
+            <div class="bg-space-900 border border-slate-800 rounded-2xl overflow-hidden animate-pulse hidden lg:block">
+                <div class="aspect-[4/3] bg-space-800"></div>
+                <div class="p-4 space-y-2.5">
+                    <div class="h-4 bg-space-800 rounded w-3/5"></div>
+                    <div class="h-3 bg-space-800 rounded w-1/2"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- กรณีไม่พบผลลัพธ์ (Empty State) -->
+        <div id="emptyState" class="hidden py-20 text-center">
+            <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-space-800 text-slate-400 mb-4 border border-slate-700">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9.172 16.172a4 4 0 015.656 0M9 10h.01M15 10h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+            </div>
+            <h3 class="text-lg font-medium text-white mb-1">ไม่พบรูปภาพที่ตรงกับเงื่อนไข</h3>
+            <p class="text-sm text-slate-400 max-w-md mx-auto mb-5">ลองใช้คำค้นหาภาษาอังกฤษที่กว้างขึ้น เช่น Galaxy, Moon, Astronaut, Saturn หรือปรับเปลี่ยนช่วงปี</p>
+            <button id="resetAllFiltersBtn" class="px-4 py-2 bg-space-800 hover:bg-slate-700 text-white text-sm rounded-xl border border-slate-700 transition-colors">
+                ล้างตัวกรองทั้งหมด
+            </button>
+        </div>
+
+        <!-- ปุ่มโหลดเพิ่มเติม (Load More Pagination) -->
+        <div id="loadMoreContainer" class="hidden mt-10 mb-6 flex flex-col items-center justify-center gap-2">
+            <button id="loadMoreBtn" class="px-6 py-3 bg-space-800 hover:bg-slate-700 active:bg-slate-800 text-white text-sm font-medium rounded-xl border border-slate-700 transition-colors flex items-center gap-2">
+                <span>โหลดรูปภาพเพิ่มเติม</span>
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                </svg>
+            </button>
+            <span id="paginationInfo" class="text-xs text-slate-500"></span>
+        </div>
+
+    </main>
+
+    <!-- ส่วนท้าย (Footer) -->
+    <footer class="border-t border-slate-800/80 bg-space-950 py-6 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400">
+            <p class="shrink-0">แหล่งข้อมูลภาพถ่ายสาธารณะ</p>
+            <p class="text-center sm:text-right leading-relaxed">ภาพถ่ายของ NASA ตามนโยบายสื่อสาธารณะของรัฐบาลสหรัฐฯ [สร้างเพื่อรวมรูปทั้งหมดจาก NASA] ไม่มีลิขสิทธิ์เชิงพาณิชย์ตามนโยบายสื่อสาธารณะ [วันที่อัพเดทเว็บและข้อมูลDATA อาทิตย์ 13 ธันวาคม 2569 เวลา 00:19]</p>
+        </div>
+    </footer>
+
+    <!-- หน้าต่างดูรายละเอียดรูปภาพ (Lightbox Modal) -->
+    <div id="lightboxModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 bg-black/90 backdrop-blur-sm" role="dialog" aria-modal="true">
+        <!-- พื้นที่คลิกด้านนอกเพื่อปิด Modal -->
+        <div id="modalBackdrop" class="absolute inset-0"></div>
+
+        <!-- กล่องเนื้อหา Modal -->
+        <div class="relative z-10 bg-space-900 border border-slate-700/80 rounded-2xl w-full max-w-5xl max-h-[92vh] flex flex-col lg:flex-row overflow-hidden shadow-2xl">
+            
+            <!-- ปุ่มปิด Modal มุมขวาบน -->
+            <button id="closeModalBtn" class="absolute top-3 right-3 z-20 p-2 rounded-xl bg-black/70 hover:bg-black text-slate-300 hover:text-white border border-slate-700/70 transition-colors" title="ปิดหน้าต่าง (ESC)">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                </svg>
+            </button>
+
+            <!-- ฝั่งซ้าย: แสดงรูปภาพความละเอียดสูง -->
+            <div class="lg:w-3/5 bg-black flex items-center justify-center relative min-h-[260px] sm:min-h-[380px] lg:min-h-[520px] p-2">
+                <!-- ตัวหมุนโหลดภาพความละเอียดสูง -->
+                <div id="modalImageLoader" class="absolute inset-0 flex flex-col items-center justify-center gap-2 text-slate-400 bg-black/60">
+                    <div class="w-8 h-8 border-2 border-blue-500 border-t-transparent rounded-full animate-spin"></div>
+                    <span class="text-xs">กำลังโหลดภาพความละเอียดสูง...</span>
+                </div>
+                <img 
+                    id="modalImage" 
+                    src="" 
+                    alt="" 
+                    class="max-h-[55vh] lg:max-h-[85vh] w-auto max-w-full object-contain rounded-lg select-none"
+                >
+            </div>
+
+            <!-- ฝั่งขวา: ข้อมูลเมทาดาทาและคำอธิบาย -->
+            <div class="lg:w-2/5 p-5 sm:p-6 flex flex-col overflow-y-auto max-h-[40vh] lg:max-h-[92vh] border-t lg:border-t-0 lg:border-l border-slate-800">
+                
+                <!-- ป้ายกำกับศูนย์วิจัยและวันที่ -->
+                <div class="flex flex-wrap items-center gap-2 mb-3 pr-8">
+                    <span id="modalCenter" class="text-xs font-medium px-2.5 py-1 rounded-lg bg-blue-500/15 text-blue-400 border border-blue-500/20">
+                        NASA
+                    </span>
+                    <span id="modalDate" class="text-xs text-slate-400">
+                        ไม่ระบุวันที่
+                    </span>
+                </div>
+
+                <!-- ชื่อภาพต้นฉบับ -->
+                <h3 id="modalTitle" class="text-lg sm:text-xl font-bold text-white leading-snug mb-3">
+                    ชื่อรูปภาพ
+                </h3>
+
+                <!-- รหัส NASA ID -->
+                <div class="flex items-center justify-between bg-space-950 border border-slate-800 rounded-xl px-3 py-2 mb-4">
+                    <div class="text-xs">
+                        <span class="text-slate-500 block">รหัสอ้างอิง (NASA ID)</span>
+                        <span id="modalNasaId" class="font-mono text-slate-200 select-all">ID-0000</span>
+                    </div>
+                    <button id="copyNasaIdBtn" class="text-xs px-2.5 py-1.5 rounded-lg bg-space-800 hover:bg-slate-700 text-slate-300 transition-colors">
+                        คัดลอกรหัส
+                    </button>
+                </div>
+
+                <!-- คำอธิบายภาพต้นฉบับ -->
+                <div class="mb-5 flex-1">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">คำอธิบายภาพ (ต้นฉบับ)</h4>
+                    <p id="modalDescription" class="text-sm text-slate-300 leading-relaxed whitespace-pre-line break-words">
+                        ไม่มีคำอธิบาย
+                    </p>
+                </div>
+
+                <!-- คีย์เวิร์ดที่เกี่ยวข้อง -->
+                <div id="modalKeywordsSection" class="mb-6">
+                    <h4 class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-2">คีย์เวิร์ดที่เกี่ยวข้อง</h4>
+                    <div id="modalKeywords" class="flex flex-wrap gap-1.5">
+                        <!-- ป้ายคีย์เวิร์ด -->
+                    </div>
+                </div>
+
+                <!-- ปุ่มเปิดดูหรือดาวน์โหลดภาพต้นฉบับ -->
+                <div class="pt-4 border-t border-slate-800 mt-auto flex flex-col sm:flex-row gap-2.5">
+                    <a 
+                        id="modalOriginalLink" 
+                        href="#" 
+                        target="_blank" 
+                        rel="noopener noreferrer" 
+                        class="flex-1 py-2.5 px-4 bg-blue-600 hover:bg-blue-500 text-white text-sm font-medium rounded-xl transition-colors flex items-center justify-center gap-2 text-center"
+                    >
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
+                        </svg>
+                        <span>เปิดดู / ดาวน์โหลดภาพต้นฉบับ</span>
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- กล่องข้อความแจ้งเตือนแบบ Toast (แทนการใช้ alert) -->
+    <div id="toastNotification" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-200 pointer-events-none bg-space-800 border border-slate-700 text-white text-xs sm:text-sm px-4 py-3 rounded-xl shadow-xl flex items-center gap-2.5">
+        <svg class="w-4 h-4 text-emerald-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
+        </svg>
+        <span id="toastMessage">คัดลอกเรียบร้อยแล้ว</span>
+    </div>
+
+    <script>
+        /**
+         * NASA Image Archive Application
+         * เชื่อมต่อกับ NASA Image and Video Library API (https://images-api.nasa.gov/search)
+         */
+
+        // รายการหมวดหมู่ด่วน (Quick Categories) พร้อมคำค้นหาภาษาอังกฤษสำหรับส่งให้ API
+        const CATEGORIES = [
+            { id: 'featured', label: 'ทั้งหมด / ยอดฮิต', query: 'Galaxy' },
+            { id: 'webb', label: 'กล้อง James Webb', query: 'Webb' },
+            { id: 'hubble', label: 'กล้อง Hubble', query: 'Hubble' },
+            { id: 'apollo', label: 'ภารกิจ Apollo', query: 'Apollo' },
+            { id: 'mars', label: 'ดาวอังคาร Mars', query: 'Mars' },
+            { id: 'nebula', label: 'กาแล็กซีและเนบิวลา', query: 'Nebula' },
+            { id: 'earth', label: 'โลกและสถานีอวกาศ ISS', query: 'Earth' },
+            { id: 'saturn', label: 'ดาวเสาร์และระบบสุริยะ', query: 'Saturn' }
+        ];
+
+        // พจนานุกรมแปลงคำค้นหาภาษาไทยยอดนิยมเป็นภาษาอังกฤษสำหรับ NASA API
+        const THAI_TO_ENG_MAP = {
+            'ดาวอังคาร': 'Mars',
+            'ดวงจันทร์': 'Moon',
+            'โลก': 'Earth',
+            'ดวงอาทิตย์': 'Sun',
+            'ดาวเสาร์': 'Saturn',
+            'ดาวพฤหัส': 'Jupiter',
+            'ดาวพฤหัสบดี': 'Jupiter',
+            'ดาวศุกร์': 'Venus',
+            'ดาวพุธ': 'Mercury',
+            'ดาวยูเรนัส': 'Uranus',
+            'ดาวเนปจูน': 'Neptune',
+            'ดาวพลูโต': 'Pluto',
+            'หลุมดำ': 'Black Hole',
+            'เนบิวลา': 'Nebula',
+            'กาแล็กซี': 'Galaxy',
+            'ทางช้างเผือก': 'Milky Way',
+            'นักบินอวกาศ': 'Astronaut',
+            'สถานีอวกาศ': 'Space Station',
+            'จรวด': 'Rocket',
+            'กระสวยอวกาศ': 'Space Shuttle',
+            'กล้องฮับเบิล': 'Hubble',
+            'กล้องเจมส์เว็บบ์': 'Webb',
+            'อะพอลโล': 'Apollo',
+            'สุริยุปราคา': 'Eclipse',
+            'ดาวหาง': 'Comet',
+            'ดาวเคราะห์น้อย': 'Asteroid'
+        };
+
+        // ข้อมูลสำรอง (Fallback) กรณีไม่มีอินเทอร์เน็ตหรือ API ของ NASA ขัดข้องชั่วคราว
+        const FALLBACK_ITEMS = [
+            {
+                nasa_id: 'PIA25433',
+                title: 'Webb Reveals Cosmic Cliffs, Glittering Landscape of Star Birth',
+                description: 'This landscape of "mountains" and "valleys" speckled with glittering stars is actually the edge of a nearby, young, star-forming region called NGC 3324 in the Carina Nebula.',
+                date_created: '2022-07-12T00:00:00Z',
+                center: 'STScI',
+                keywords: ['Webb', 'Carina Nebula', 'Star Formation', 'James Webb Space Telescope'],
+                thumbUrl: 'https://images-assets.nasa.gov/image/PIA25433/PIA25433~medium.jpg',
+                origUrl: 'https://images-assets.nasa.gov/image/PIA25433/PIA25433~orig.jpg',
+                href: ''
+            },
+            {
+                nasa_id: 'AS11-40-5875',
+                title: 'Apollo 11 Astronaut Buzz Aldrin on the Moon',
+                description: 'Astronaut Edwin E. Aldrin Jr., lunar module pilot of the first lunar landing mission, poses for a photograph beside the deployed United States flag during Apollo 11 extravehicular activity (EVA) on the lunar surface.',
+                date_created: '1969-07-20T00:00:00Z',
+                center: 'JSC',
+                keywords: ['Apollo 11', 'Moon', 'Astronaut', 'Buzz Aldrin', 'Lunar Surface'],
+                thumbUrl: 'https://images-assets.nasa.gov/image/AS11-40-5875/AS11-40-5875~medium.jpg',
+                origUrl: 'https://images-assets.nasa.gov/image/AS11-40-5875/AS11-40-5875~orig.jpg',
+                href: ''
+            },
+            {
+                nasa_id: 'PIA23623',
+                title: 'Pillars of Creation (Hubble Visible-Light View)',
+                description: 'NASA Hubble Space Telescope has revisited one of its most iconic and popular images: the Eagle Nebula’s Pillars of Creation.',
+                date_created: '2015-01-05T00:00:00Z',
+                center: 'GSFC',
+                keywords: ['Hubble', 'Nebula', 'Pillars of Creation', 'Eagle Nebula'],
+                thumbUrl: 'https://images-assets.nasa.gov/image/PIA23623/PIA23623~medium.jpg',
+                origUrl: 'https://images-assets.nasa.gov/image/PIA23623/PIA23623~orig.jpg',
+                href: ''
+            },
+            {
+                nasa_id: 'GSFC_20171208_Archive_e001435',
+                title: 'The Blue Marble - Earth from Apollo 17',
+                description: 'View of the Earth as seen by the Apollo 17 crew traveling toward the moon. This translunar coast photograph extends from the Mediterranean Sea area to the Antarctica south polar ice cap.',
+                date_created: '1972-12-07T00:00:00Z',
+                center: 'GSFC',
+                keywords: ['Earth', 'Apollo 17', 'Blue Marble', 'Planet'],
+                thumbUrl: 'https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001435/GSFC_20171208_Archive_e001435~medium.jpg',
+                origUrl: 'https://images-assets.nasa.gov/image/GSFC_20171208_Archive_e001435/GSFC_20171208_Archive_e001435~orig.jpg',
+                href: ''
+            },
+            {
+                nasa_id: 'PIA24542',
+                title: 'Perseverance Rover on Mars at Jezero Crater',
+                description: 'NASA Perseverance Mars rover took this selfie with the Ingenuity helicopter in Jezero Crater on Mars.',
+                date_created: '2021-04-06T00:00:00Z',
+                center: 'JPL',
+                keywords: ['Mars', 'Perseverance', 'Rover', 'Ingenuity'],
+                thumbUrl: 'https://images-assets.nasa.gov/image/PIA24542/PIA24542~medium.jpg',
+                origUrl: 'https://images-assets.nasa.gov/image/PIA24542/PIA24542~orig.jpg',
+                href: ''
+            },
+            {
+                nasa_id: 'PIA17172',
+                title: 'The Day the Earth Smiled - Saturn and Earth from Cassini',
+                description: 'NASA Cassini spacecraft captured this panoramic mosaic of the Saturn system with Earth visible as a pale blue dot beneath Saturn rings.',
+                date_created: '2013-11-12T00:00:00Z',
+                center: 'JPL',
+                keywords: ['Saturn', 'Cassini', 'Rings', 'Earth'],
+                thumbUrl: 'https://images-assets.nasa.gov/image/PIA17172/PIA17172~medium.jpg',
+                origUrl: 'https://images-assets.nasa.gov/image/PIA17172/PIA17172~orig.jpg',
+                href: ''
+            }
+        ];
+
+        // สถานะหลักของแอปพลิเคชัน (Application State)
+        const state = {
+            activeCategoryId: 'featured',
+            searchQuery: '',
+            yearStart: '',
+            yearEnd: '',
+            page: 1,
+            pageSize: 24,
+            totalHits: 0,
+            items: [],
+            isLoading: false,
+            isOfflineFallback: false,
+            selectedItem: null
+        };
+
+        // อ้างอิง DOM Elements
+        const els = {
+            logoResetBtn: document.getElementById('logoResetBtn'),
+            searchForm: document.getElementById('searchForm'),
+            searchInput: document.getElementById('searchInput'),
+            clearSearchBtn: document.getElementById('clearSearchBtn'),
+            yearStartInput: document.getElementById('yearStartInput'),
+            yearEndInput: document.getElementById('yearEndInput'),
+            yearFilterContainer: document.getElementById('yearFilterContainer'),
+            categoryBar: document.getElementById('categoryBar'),
+            currentCategoryTitle: document.getElementById('currentCategoryTitle'),
+            totalHitsBadge: document.getElementById('totalHitsBadge'),
+            fallbackBanner: document.getElementById('fallbackBanner'),
+            retryConnectionBtn: document.getElementById('retryConnectionBtn'),
+            galleryGrid: document.getElementById('galleryGrid'),
+            loadingGrid: document.getElementById('loadingGrid'),
+            emptyState: document.getElementById('emptyState'),
+            resetAllFiltersBtn: document.getElementById('resetAllFiltersBtn'),
+            loadMoreContainer: document.getElementById('loadMoreContainer'),
+            loadMoreBtn: document.getElementById('loadMoreBtn'),
+            paginationInfo: document.getElementById('paginationInfo'),
+            // Modal Elements
+            lightboxModal: document.getElementById('lightboxModal'),
+            modalBackdrop: document.getElementById('modalBackdrop'),
+            closeModalBtn: document.getElementById('closeModalBtn'),
+            modalImageLoader: document.getElementById('modalImageLoader'),
+            modalImage: document.getElementById('modalImage'),
+            modalCenter: document.getElementById('modalCenter'),
+            modalDate: document.getElementById('modalDate'),
+            modalTitle: document.getElementById('modalTitle'),
+            modalNasaId: document.getElementById('modalNasaId'),
+            copyNasaIdBtn: document.getElementById('copyNasaIdBtn'),
+            modalDescription: document.getElementById('modalDescription'),
+            modalKeywordsSection: document.getElementById('modalKeywordsSection'),
+            modalKeywords: document.getElementById('modalKeywords'),
+            modalOriginalLink: document.getElementById('modalOriginalLink'),
+            // Toast
+            toastNotification: document.getElementById('toastNotification'),
+            toastMessage: document.getElementById('toastMessage')
+        };
+
+        /**
+         * เริ่มต้นการทำงานของแอปพลิเคชัน
+         */
+        function init() {
+            populateYearDropdowns();
+            renderCategories();
+            bindEvents();
+            fetchNasaImages(true);
+        }
+
+        /**
+         * สร้างตัวเลือกปี ค.ศ. ตั้งแต่ 2026 ย้อนกลับไปถึง 1920 ใน Dropdown
+         */
+        function populateYearDropdowns() {
+            const currentYear = 2026;
+            const minYear = 1920;
+            for (let y = currentYear; y >= minYear; y--) {
+                const optStart = document.createElement('option');
+                optStart.value = y;
+                optStart.textContent = y;
+                els.yearStartInput.appendChild(optStart);
+
+                const optEnd = document.createElement('option');
+                optEnd.value = y;
+                optEnd.textContent = y;
+                els.yearEndInput.appendChild(optEnd);
+            }
+        }
+
+        /**
+         * สร้างปุ่มหมวดหมู่ด่วน (Quick Categories)
+         */
+        function renderCategories() {
+            els.categoryBar.innerHTML = '';
+            CATEGORIES.forEach(cat => {
+                const isActive = state.activeCategoryId === cat.id && !state.searchQuery;
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.className = `px-3.5 py-1.5 rounded-xl text-xs sm:text-sm font-medium whitespace-nowrap transition-colors border ${
+                    isActive 
+                        ? 'bg-blue-600 text-white border-blue-500' 
+                        : 'bg-space-900 text-slate-300 border-slate-800 hover:bg-space-800 hover:text-white'
+                }`;
+                btn.textContent = cat.label;
+                btn.addEventListener('click', () => {
+                    state.activeCategoryId = cat.id;
+                    state.searchQuery = '';
+                    els.searchInput.value = '';
+                    els.clearSearchBtn.classList.add('hidden');
+                    renderCategories();
+                    fetchNasaImages(true);
+                });
+                els.categoryBar.appendChild(btn);
+            });
+        }
+
+        /**
+         * เชื่อมต่อ Event Listeners ทั้งหมด
+         */
+        function bindEvents() {
+            // คลิกโลโก้เพื่อรีเซ็ตกลับหน้าแรก
+            els.logoResetBtn.addEventListener('click', resetAllFilters);
+
+            // ค้นหาทันทีเมื่อเปลี่ยนค่าใน Dropdown เลือกปี
+            els.yearStartInput.addEventListener('change', () => {
+                state.yearStart = els.yearStartInput.value;
+                // ปรับปีสิ้นสุดอัตโนมัติหากปีเริ่มต้นมากกว่าปีสิ้นสุด
+                if (state.yearEnd && Number(state.yearStart) > Number(state.yearEnd)) {
+                    state.yearEnd = state.yearStart;
+                    els.yearEndInput.value = state.yearStart;
+                }
+                fetchNasaImages(true);
+            });
+
+            els.yearEndInput.addEventListener('change', () => {
+                state.yearEnd = els.yearEndInput.value;
+                // ปรับปีเริ่มต้นอัตโนมัติหากปีสิ้นสุดน้อยกว่าปีเริ่มต้น
+                if (state.yearStart && Number(state.yearEnd) < Number(state.yearStart)) {
+                    state.yearStart = state.yearEnd;
+                    els.yearStartInput.value = state.yearEnd;
+                }
+                fetchNasaImages(true);
+            });
+
+            // แสดง/ซ่อนปุ่มล้างคำค้นหา
+            els.searchInput.addEventListener('input', () => {
+                if (els.searchInput.value.trim().length > 0) {
+                    els.clearSearchBtn.classList.remove('hidden');
+                } else {
+                    els.clearSearchBtn.classList.add('hidden');
+                }
+            });
+
+            // ล้างคำค้นหา
+            els.clearSearchBtn.addEventListener('click', () => {
+                els.searchInput.value = '';
+                els.clearSearchBtn.classList.add('hidden');
+                state.searchQuery = '';
+                renderCategories();
+                fetchNasaImages(true);
+            });
+
+            // ส่งฟอร์มค้นหา
+            els.searchForm.addEventListener('submit', (e) => {
+                e.preventDefault();
+                state.searchQuery = els.searchInput.value.trim();
+                state.yearStart = els.yearStartInput.value.trim();
+                state.yearEnd = els.yearEndInput.value.trim();
+                renderCategories();
+                fetchNasaImages(true);
+            });
+
+            // ปุ่มลองเชื่อมต่อใหม่ (เมื่ออยู่โหมด Fallback)
+            els.retryConnectionBtn.addEventListener('click', () => {
+                fetchNasaImages(true);
+            });
+
+            // ปุ่มล้างตัวกรองทั้งหมดในหน้า Empty State
+            els.resetAllFiltersBtn.addEventListener('click', resetAllFilters);
+
+            // ปุ่มโหลดเพิ่มเติม (Load More)
+            els.loadMoreBtn.addEventListener('click', () => {
+                if (!state.isLoading) {
+                    state.page += 1;
+                    fetchNasaImages(false);
+                }
+            });
+
+            // การควบคุม Lightbox Modal
+            els.closeModalBtn.addEventListener('click', closeLightbox);
+            els.modalBackdrop.addEventListener('click', closeLightbox);
+            
+            // ปุ่มคัดลอกรหัส NASA ID
+            els.copyNasaIdBtn.addEventListener('click', () => {
+                if (state.selectedItem) {
+                    copyToClipboard(state.selectedItem.nasa_id);
+                }
+            });
+
+            // กดปุ่ม ESC เพื่อปิด Modal
+            document.addEventListener('keydown', (e) => {
+                if (e.key === 'Escape' && !els.lightboxModal.classList.contains('hidden')) {
+                    closeLightbox();
+                }
+            });
+        }
+
+        /**
+         * รีเซ็ตตัวกรองทั้งหมดกลับสู่ค่าเริ่มต้น
+         */
+        function resetAllFilters() {
+            state.activeCategoryId = 'featured';
+            state.searchQuery = '';
+            state.yearStart = '';
+            state.yearEnd = '';
+            els.searchInput.value = '';
+            els.yearStartInput.value = '';
+            els.yearEndInput.value = '';
+            els.clearSearchBtn.classList.add('hidden');
+            renderCategories();
+            fetchNasaImages(true);
+        }
+
+        /**
+         * ดึงข้อมูลรูปภาพจาก NASA Image and Video Library API
+         * @param {boolean} isNewSearch - true หากเป็นการค้นหาใหม่ (รีเซ็ตหน้าเป็น 1)
+         */
+        async function fetchNasaImages(isNewSearch = true) {
+            if (state.isLoading) return;
+            state.isLoading = true;
+
+            if (isNewSearch) {
+                state.page = 1;
+                state.items = [];
+                els.galleryGrid.innerHTML = '';
+                els.emptyState.classList.add('hidden');
+                els.loadMoreContainer.classList.add('hidden');
+                els.totalHitsBadge.textContent = 'กำลังค้นหา...';
+            } else {
+                els.loadMoreBtn.disabled = true;
+                els.loadMoreBtn.innerHTML = `
+                    <div class="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin"></div>
+                    <span>กำลังโหลดเพิ่มเติม...</span>
+                `;
+            }
+
+            els.loadingGrid.classList.remove('hidden');
+            els.fallbackBanner.classList.add('hidden');
+
+            // กำหนดคำค้นหา (ใช้คำค้นจากช่อง Input หรือจากหมวดหมู่ที่เลือก)
+            const activeCategory = CATEGORIES.find(c => c.id === state.activeCategoryId) || CATEGORIES[0];
+            let rawQuery = state.searchQuery || activeCategory.query;
+
+            // แปลงคำค้นหาภาษาไทยเป็นภาษาอังกฤษหากตรงกับพจนานุกรม
+            let queryTerm = rawQuery;
+            for (const [thaiWord, engWord] of Object.entries(THAI_TO_ENG_MAP)) {
+                if (rawQuery.includes(thaiWord)) {
+                    queryTerm = queryTerm.replace(new RegExp(thaiWord, 'g'), engWord);
+                }
+            }
+
+            // อัปเดตหัวข้อแสดงผล
+            let yearLabel = '';
+            if (state.yearStart && state.yearEnd) {
+                yearLabel = state.yearStart === state.yearEnd ? ` (ปี ${state.yearStart})` : ` (ปี ${state.yearStart} - ${state.yearEnd})`;
+            } else if (state.yearStart) {
+                yearLabel = ` (ตั้งแต่ปี ${state.yearStart})`;
+            } else if (state.yearEnd) {
+                yearLabel = ` (ถึงปี ${state.yearEnd})`;
+            }
+
+            if (state.searchQuery) {
+                els.currentCategoryTitle.textContent = (queryTerm !== state.searchQuery 
+                    ? `ผลการค้นหา: "${state.searchQuery}" (${queryTerm})`
+                    : `ผลการค้นหา: "${state.searchQuery}"`) + yearLabel;
+            } else {
+                els.currentCategoryTitle.textContent = activeCategory.label + yearLabel;
+            }
+
+            // สร้าง URL Parameters สำหรับ NASA API
+            const params = new URLSearchParams({
+                q: queryTerm,
+                media_type: 'image',
+                page: state.page,
+                page_size: state.pageSize
+            });
+
+            if (state.yearStart && /^\d{4}$/.test(state.yearStart)) {
+                params.append('year_start', state.yearStart);
+            }
+            if (state.yearEnd && /^\d{4}$/.test(state.yearEnd)) {
+                params.append('year_end', state.yearEnd);
+            }
+
+            const apiUrl = `https://images-api.nasa.gov/search?${params.toString()}`;
+
+            try {
+                const response = await fetch(apiUrl);
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+
+                const json = await response.json();
+                const collection = json.collection || {};
+                const rawItems = collection.items || [];
+                const metadata = collection.metadata || {};
+
+                state.isOfflineFallback = false;
+                state.totalHits = metadata.total_hits || rawItems.length;
+
+                // แปลงข้อมูลดิบจาก NASA API ให้เป็นรูปแบบที่ใช้งานง่าย
+                const parsedItems = rawItems.map(item => {
+                    const data = (item.data && item.data[0]) || {};
+                    const links = item.links || [];
+                    
+                    // ค้นหาลิงก์ภาพย่อ (preview)
+                    const previewLink = links.find(l => l.rel === 'preview') || links[0];
+                    const thumbUrl = previewLink ? previewLink.href.replace(/^http:/, 'https:') : '';
+                    
+                    // สร้างลิงก์ภาพความละเอียดสูงโดยอ้างอิงโครงสร้างไฟล์มาตรฐานของ NASA
+                    const nasaId = data.nasa_id || '';
+                    const origUrl = nasaId 
+                        ? `https://images-assets.nasa.gov/image/${encodeURIComponent(nasaId)}/${encodeURIComponent(nasaId)}~orig.jpg`
+                        : thumbUrl;
+
+                    return {
+                        nasa_id: nasaId,
+                        title: data.title || 'Untitled NASA Image',
+                        description: data.description || data.description_508 || 'No description provided.',
+                        date_created: data.date_created || '',
+                        center: data.center || 'NASA',
+                        keywords: Array.isArray(data.keywords) ? data.keywords : [],
+                        thumbUrl: thumbUrl,
+                        origUrl: origUrl,
+                        href: item.href || '' // ลิงก์ไปยัง collection.json ของภาพนั้นเพื่อดึงไฟล์ต้นฉบับที่แม่นยำ
+                    };
+                }).filter(item => item.thumbUrl); // กรองเฉพาะรายการที่มีรูปภาพ
+
+                state.items = isNewSearch ? parsedItems : [...state.items, ...parsedItems];
+                renderGallery(parsedItems, isNewSearch);
+                updatePaginationUI();
+
+            } catch (error) {
+                console.error('เกิดข้อผิดพลาดในการเชื่อมต่อ NASA API:', error);
+                // กรณีไม่มีอินเทอร์เน็ตหรือ API ไม่ตอบสนอง ให้สลับไปใช้ชุดข้อมูลสำรอง (Fallback)
+                handleOfflineFallback(queryTerm);
+            } finally {
+                state.isLoading = false;
+                els.loadingGrid.classList.add('hidden');
+                els.loadMoreBtn.disabled = false;
+                els.loadMoreBtn.innerHTML = `
+                    <span>โหลดรูปภาพเพิ่มเติม</span>
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7" />
+                    </svg>
+                `;
+            }
+        }
+
+        /**
+         * จัดการแสดงข้อมูลสำรองเมื่อไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ NASA ได้
+         */
+        function handleOfflineFallback(queryTerm) {
+            state.isOfflineFallback = true;
+            els.fallbackBanner.classList.remove('hidden');
+            
+            // กรองข้อมูลสำรองตามคำค้นหาเบื้องต้น (ถ้ามี)
+            const lowerQ = queryTerm.toLowerCase();
+            let filtered = FALLBACK_ITEMS.filter(item => 
+                item.title.toLowerCase().includes(lowerQ) || 
+                item.description.toLowerCase().includes(lowerQ) ||
+                item.keywords.some(k => k.toLowerCase().includes(lowerQ))
+            );
+
+            // หากกรองแล้วไม่เจอ ให้แสดงภาพสำรองทั้งหมดเพื่อไม่ให้หน้าจอว่างเปล่า
+            if (filtered.length === 0) {
+                filtered = FALLBACK_ITEMS;
+            }
+
+            state.items = filtered;
+            state.totalHits = filtered.length;
+            renderGallery(filtered, true);
+            els.totalHitsBadge.textContent = `${filtered.length} ภาพ (โหมดสำรอง)`;
+            els.loadMoreContainer.classList.add('hidden');
+        }
+
+        /**
+         * สร้างการ์ดรูปภาพลงใน Grid
+         */
+        function renderGallery(itemsToRender, isNewSearch) {
+            if (isNewSearch) {
+                els.galleryGrid.innerHTML = '';
+            }
+
+            if (state.items.length === 0) {
+                els.emptyState.classList.remove('hidden');
+                els.totalHitsBadge.textContent = '0 รายการ';
+                return;
+            }
+
+            els.emptyState.classList.add('hidden');
+            els.totalHitsBadge.textContent = `พบทั้งหมด ${state.totalHits.toLocaleString('th-TH')} ภาพ`;
+
+            const fragment = document.createDocumentFragment();
+
+            itemsToRender.forEach(item => {
+                const card = document.createElement('article');
+                card.className = 'group bg-space-900 border border-slate-800/90 hover:border-slate-600 rounded-2xl overflow-hidden flex flex-col cursor-pointer transition-colors';
+                card.setAttribute('tabindex', '0');
+                card.setAttribute('role', 'button');
+                card.setAttribute('aria-label', `ดูรายละเอียดภาพ ${item.title}`);
+
+                const formattedDate = formatThaiDate(item.date_created);
+                const fallbackSvg = `data:image/svg+xml;charset=UTF-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect fill='%23161c2a' width='400' height='300'/%3E%3Ctext fill='%2364748b' font-family='sans-serif' font-size='14' x='50%25' y='50%25' text-anchor='middle'%3ENASA Image Unavailable%3C/text%3E%3C/svg%3E`;
+
+                card.innerHTML = `
+                    <div class="relative aspect-[4/3] bg-black overflow-hidden">
+                        <img 
+                            src="${item.thumbUrl}" 
+                            alt="${escapeHtml(item.title)}" 
+                            loading="lazy"
+                            onerror="this.onerror=null; this.src='${fallbackSvg}';"
+                            class="w-full h-full object-cover group-hover:opacity-90 transition-opacity"
+                        >
+                        <div class="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-sm text-[11px] font-medium text-slate-200 border border-white/10">
+                                ${escapeHtml(item.center)}
+                            </span>
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between">
+                        <div>
+                            <h3 class="text-sm font-semibold text-slate-100 group-hover:text-blue-400 transition-colors line-clamp-2 mb-1.5 leading-snug">
+                                ${escapeHtml(item.title)}
+                            </h3>
+                            <p class="text-xs text-slate-400 line-clamp-2 leading-relaxed">
+                                ${escapeHtml(stripHtml(item.description))}
+                            </p>
+                        </div>
+                        <div class="mt-3 pt-2.5 border-t border-slate-800/70 flex items-center justify-between text-[11px] text-slate-500">
+                            <span>${formattedDate}</span>
+                            <span class="font-mono truncate max-w-[110px]" title="${escapeHtml(item.nasa_id)}">${escapeHtml(item.nasa_id)}</span>
+                        </div>
+                    </div>
+                `;
+
+                // คลิกหรือกด Enter เพื่อเปิดหน้าต่างดูรายละเอียด
+                card.addEventListener('click', () => openLightbox(item));
+                card.addEventListener('keydown', (e) => {
+                    if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        openLightbox(item);
+                    }
+                });
+
+                fragment.appendChild(card);
+            });
+
+            els.galleryGrid.appendChild(fragment);
+        }
+
+        /**
+         * อัปเดตสถานะปุ่มโหลดเพิ่มเติม (Pagination)
+         */
+        function updatePaginationUI() {
+            if (state.isOfflineFallback || state.items.length === 0) {
+                els.loadMoreContainer.classList.add('hidden');
+                return;
+            }
+
+            // NASA API จำกัดการดึงสูงสุดประมาณ 10,000 รายการแรก (100 หน้า)
+            const maxAvailable = Math.min(state.totalHits, 10000);
+            if (state.items.length < maxAvailable) {
+                els.loadMoreContainer.classList.remove('hidden');
+                els.paginationInfo.textContent = `แสดงแล้ว ${state.items.length.toLocaleString('th-TH')} จาก ${state.totalHits.toLocaleString('th-TH')} ภาพ`;
+            } else {
+                els.loadMoreContainer.classList.add('hidden');
+            }
+        }
+
+        /**
+         * เปิดหน้าต่างดูรายละเอียดรูปภาพ (Lightbox Modal)
+         */
+        async function openLightbox(item) {
+            state.selectedItem = item;
+
+            // เติมข้อมูลข้อความ
+            els.modalCenter.textContent = item.center || 'NASA';
+            els.modalDate.textContent = formatThaiDate(item.date_created);
+            els.modalTitle.textContent = item.title;
+            els.modalNasaId.textContent = item.nasa_id || 'N/A';
+            els.modalDescription.textContent = stripHtml(item.description);
+            
+            // แสดงคีย์เวิร์ด
+            els.modalKeywords.innerHTML = '';
+            if (item.keywords && item.keywords.length > 0) {
+                els.modalKeywordsSection.classList.remove('hidden');
+                item.keywords.slice(0, 12).forEach(kw => {
+                    const tag = document.createElement('button');
+                    tag.type = 'button';
+                    tag.className = 'text-xs px-2.5 py-1 rounded-lg bg-space-800 hover:bg-blue-600/30 text-slate-300 hover:text-blue-300 border border-slate-700/80 transition-colors';
+                    tag.textContent = kw;
+                    tag.title = `ค้นหาภาพเกี่ยวกับ "${kw}"`;
+                    tag.addEventListener('click', () => {
+                        closeLightbox();
+                        els.searchInput.value = kw;
+                        els.clearSearchBtn.classList.remove('hidden');
+                        state.searchQuery = kw;
+                        renderCategories();
+                        fetchNasaImages(true);
+                    });
+                    els.modalKeywords.appendChild(tag);
+                });
+            } else {
+                els.modalKeywordsSection.classList.add('hidden');
+            }
+
+            // แสดงตัวโหลดภาพและตั้งค่าภาพเริ่มต้นเป็นภาพย่อก่อนระหว่างรอภาพใหญ่
+            els.modalImageLoader.classList.remove('hidden');
+            els.modalImage.src = item.thumbUrl;
+            els.modalImage.alt = item.title;
+            els.modalOriginalLink.href = item.origUrl || item.thumbUrl;
+
+            // เปิด Modal และล็อกการเลื่อนหน้าจอหลัก
+            els.lightboxModal.classList.remove('hidden');
+            document.body.style.overflow = 'hidden';
+
+            // ดึงลิงก์ไฟล์ความละเอียดสูงสุดจริงจาก collection.json ของ NASA (ถ้ามี href)
+            let highResUrl = item.origUrl || item.thumbUrl;
+            if (item.href && !state.isOfflineFallback) {
+                try {
+                    const secureHref = item.href.replace(/^http:/, 'https:');
+                    const assetRes = await fetch(secureHref);
+                    if (assetRes.ok) {
+                        const assetUrls = await assetRes.json();
+                        if (Array.isArray(assetUrls)) {
+                            // ลำดับความสำคัญ: ~large.jpg -> ~medium.jpg -> ~orig.jpg -> ภาพแรกที่เจอ
+                            const largeImg = assetUrls.find(u => u.includes('~large.jpg'));
+                            const origImg = assetUrls.find(u => u.includes('~orig.jpg') || u.includes('~orig.png'));
+                            const bestDisplayImg = largeImg || origImg || assetUrls.find(u => /\.(jpg|jpeg|png)$/i.test(u));
+                            
+                            if (bestDisplayImg) {
+                                highResUrl = bestDisplayImg.replace(/^http:/, 'https:');
+                            }
+                            if (origImg) {
+                                els.modalOriginalLink.href = origImg.replace(/^http:/, 'https:');
+                            } else if (bestDisplayImg) {
+                                els.modalOriginalLink.href = highResUrl;
+                            }
+                        }
+                    }
+                } catch (err) {
+                    // หากดึง collection.json ไม่สำเร็จ ให้ใช้ลิงก์สำรองที่มีอยู่
+                }
+            }
+
+            // โหลดภาพความละเอียดสูงเข้า <img>
+            const tempImg = new Image();
+            tempImg.onload = () => {
+                // ตรวจสอบว่าผู้ใช้ยังเปิดภาพนี้อยู่
+                if (state.selectedItem && state.selectedItem.nasa_id === item.nasa_id) {
+                    els.modalImage.src = highResUrl;
+                    els.modalImageLoader.classList.add('hidden');
+                }
+            };
+            tempImg.onerror = () => {
+                // หากภาพ ~orig โหลดไม่ได้ ให้คงภาพ ~medium (thumbUrl) ไว้และซ่อนตัวโหลด
+                els.modalImageLoader.classList.add('hidden');
+                els.modalOriginalLink.href = item.thumbUrl;
+            };
+            tempImg.src = highResUrl;
+        }
+
+        /**
+         * ปิดหน้าต่าง Lightbox Modal
+         */
+        function closeLightbox() {
+            els.lightboxModal.classList.add('hidden');
+            document.body.style.overflow = '';
+            state.selectedItem = null;
+        }
+
+        /**
+         * แปลงวันที่ ISO เป็นรูปแบบวันที่ภาษาไทยที่อ่านง่าย
+         */
+        function formatThaiDate(isoString) {
+            if (!isoString) return 'ไม่ระบุวันที่';
+            try {
+                const date = new Date(isoString);
+                if (isNaN(date.getTime())) return isoString.slice(0, 10);
+                return date.toLocaleDateString('th-TH', {
+                    year: 'numeric',
+                    month: 'short',
+                    day: 'numeric'
+                });
+            } catch (e) {
+                return isoString.slice(0, 10);
+            }
+        }
+
+        /**
+         * ลบแท็ก HTML ที่อาจปนมากับคำอธิบายของ NASA API
+         */
+        function stripHtml(html) {
+            if (!html) return '';
+            const tmp = document.createElement('div');
+            tmp.innerHTML = html;
+            return tmp.textContent || tmp.innerText || '';
+        }
+
+        /**
+         * ป้องกัน XSS เมื่อแทรกข้อความลงใน HTML
+         */
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        /**
+         * คัดลอกข้อความลงคลิปบอร์ด (รองรับการทำงานใน iframe)
+         */
+        function copyToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(`คัดลอกรหัส "${text}" เรียบร้อยแล้ว`);
+            } catch (err) {
+                showToast('ไม่สามารถคัดลอกข้อความได้');
+            }
+            document.body.removeChild(textarea);
+        }
+
+        /**
+         * แสดงข้อความแจ้งเตือนมุมขวาล่าง (Toast)
+         */
+        let toastTimeout;
+        function showToast(message) {
+            els.toastMessage.textContent = message;
+            els.toastNotification.classList.remove('translate-y-20', 'opacity-0');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                els.toastNotification.classList.add('translate-y-20', 'opacity-0');
+            }, 2500);
+        }
+
+        // เริ่มต้นแอปเมื่อโหลดหน้าเว็บเสร็จสมบูรณ์
+        window.addEventListener('DOMContentLoaded', init);
+    </script>
+</body>
+</html>
